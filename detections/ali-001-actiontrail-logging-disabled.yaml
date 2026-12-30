@@ -1,0 +1,25 @@
+# Alibaba Cloud - ActionTrail logging stopped or trail deleted
+# Confidence: confirmed (ActionTrail API overview, 2026-07-15)
+# Tuning: UpdateTrail is also used for legitimate changes; consider splitting it out if noisy.
+id: ali-001-actiontrail-logging-disabled
+name: "Alibaba Cloud - ActionTrail logging stopped or trail deleted"
+description: >-
+  A trail was stopped, deleted or modified. Attackers disable audit logging to hide activity.
+severity: 70  # high (API values: 90 critical, 70 high, 50 medium, 30 low, 10 info)
+mitre:
+  tactic: TA0005
+  technique: T1562
+status: inactive  # enable after testing in your tenant
+search:
+  execution_mode: scheduled
+  trigger_mode: summary
+  lookback: 1h0m
+  outcome: detection
+  filter: |
+    #Vendor="alibaba" #event.module="actiontrail"
+    | in(field="event.action", values=["StopLogging", "DeleteTrail", "UpdateTrail"])
+    | #event.outcome="success"
+    | table([@timestamp, event.action, user.name, Vendor.userIdentity.type, source.ip, cloud.account.id, Vendor.requestParameters.Name])
+operation:
+  schedule:
+    definition: "@every 1h0m"

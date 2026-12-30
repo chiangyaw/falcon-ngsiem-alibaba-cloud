@@ -1,0 +1,26 @@
+# Alibaba Cloud - Sensitive action by a human identity
+# Confidence: confirmed (management event structure, eventAttributes.SensitiveAction)
+# Tuning: Broad catch-all; useful as a hunting baseline before enabling.
+id: ali-011-sensitive-action
+name: "Alibaba Cloud - Sensitive action by a human identity"
+description: >-
+  ActionTrail flagged the call as a sensitive operation (eventAttributes.SensitiveAction=true).
+severity: 30  # low (API values: 90 critical, 70 high, 50 medium, 30 low, 10 info)
+mitre:
+  tactic: TA0005
+  technique: T1078.004
+status: inactive  # enable after testing in your tenant
+search:
+  execution_mode: scheduled
+  trigger_mode: summary
+  lookback: 1h0m
+  outcome: detection
+  filter: |
+    #Vendor="alibaba" #event.module="actiontrail"
+    | Vendor.eventAttributes.SensitiveAction="true"
+    | in(field="Vendor.userIdentity.type", values=["root-account", "ram-user", "cloudsso-user", "saml-user", "oidc-user"])
+    | default(field=[user.name], value="unknown")
+    | groupBy([event.action, user.name, cloud.account.id], function=[count(), max(@timestamp, as=last_seen)])
+operation:
+  schedule:
+    definition: "@every 1h0m"

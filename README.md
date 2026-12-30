@@ -1,0 +1,77 @@
+# falcon-ngsiem-alibaba-cloud
+
+Ingest **Alibaba Cloud ActionTrail** audit events into **CrowdStrike Falcon Next-Gen SIEM**, parse them to the CrowdStrike Parsing Standard (CPS), and detect common cloud-control-plane threats.
+
+> Community project. Not an official CrowdStrike or Alibaba Cloud product. See [NOTICE](NOTICE).
+
+```
+ActionTrail (all regions)  ->  Simple Log Service (SLS) Logstore
+                                   |  SLS trigger (every 60 s)
+                                   v
+                           Function Compute 3.0 (Python)  --HTTPS-->  NG-SIEM HEC connector
+                                                                          |  parser: alibaba-cloud-actiontrail
+                                                                          v
+                                                                 Correlation rules (detections/)
+```
+
+There is no native NG-SIEM connector for Alibaba Cloud. This repo uses the generic HEC / HTTP Event connector.
+
+## What's here
+
+| Path | What |
+|---|---|
+| [`ingestion/terraform/`](ingestion/terraform/) | Terraform: SLS project, ActionTrail trail, least-privilege RAM roles, Function Compute forwarder, SLS trigger |
+| [`ingestion/ram/deployer-policy.json`](ingestion/ram/deployer-policy.json) | Least-privilege RAM policy for the user that runs Terraform |
+| [`parser/alibaba-cloud-actiontrail.yaml`](parser/alibaba-cloud-actiontrail.yaml) | NG-SIEM parser (CPS 1.1.0) with test cases |
+| [`parser/samples/`](parser/samples/) | Synthetic ActionTrail events (no real account data) |
+| [`detections/`](detections/) | 11 correlation rules, one YAML file each |
+| [`tools/`](tools/) | Deploy rules via API, send test events, validate content |
+| [`docs/`](docs/) | Setup guide, field mapping, detection notes, troubleshooting |
+
+## Quick start
+
+1. **Falcon:** create the parser and an HEC connection. See [docs/setup.md](docs/setup.md#1-falcon-next-gen-siem).
+2. **Alibaba Cloud:** create a RAM user with [`deployer-policy.json`](ingestion/ram/deployer-policy.json), then:
+   ```bash
+   cd ingestion/terraform
+   cp terraform.tfvars.example terraform.tfvars   # set region and falcon_hec_url
+   export ALIBABA_CLOUD_ACCESS_KEY_ID=... ALIBABA_CLOUD_ACCESS_KEY_SECRET=...
+   export TF_VAR_falcon_hec_api_key=...
+   terraform init && terraform plan -out=tfplan && terraform apply tfplan
+   ```
+3. **Verify:** in NG-SIEM, search `#Vendor="alibaba" #event.module="actiontrail"`. Events normally arrive within 5-10 minutes.
+4. **Detections:** import the rules (console or `tools/deploy_rules.py`), test, then enable.
+
+Cost: SLS, Function Compute, and ActionTrail delivery to SLS are pay-as-you-go. A small account is typically a few US dollars a month; check your own usage.
+
+## Detections
+
+| ID | Rule | Severity | MITRE | Confidence |
+|---|---|---|---|---|
+| ali-001 | ActionTrail logging stopped or trail deleted | High | T1562 | confirmed |
+| ali-002 | Root account used | High | T1078.004 | confirmed |
+| ali-003 | Console sign-in without MFA | Medium | T1078.004 | partial |
+| ali-004 | Repeated console sign-in failures | Medium | T1110 | partial |
+| ali-005 | RAM access key created | Medium | T1098.001 | confirmed |
+| ali-006 | AdministratorAccess attached | Critical | T1098 | confirmed* |
+| ali-007 | RAM user created or given console access | Low | T1136.003 | confirmed |
+| ali-008 | MFA device removed | High | T1556.006 | confirmed |
+| ali-009 | Security group opened to 0.0.0.0/0 | Medium | T1562.007 | partial |
+| ali-010 | KMS key scheduled for deletion | High | T1485 | confirmed |
+| ali-011 | Sensitive action by a human identity | Low | T1078.004 | confirmed |
+
+*Confidence* reflects how well the event name and fields are documented by Alibaba Cloud. *Partial* rules are worth checking against your own events first. See [docs/detections.md](docs/detections.md).
+
+## Tested
+
+- End to end on Alibaba Cloud international (`ap-southeast-1`) with Falcon US-1, December 2026: ActionTrail events reached NG-SIEM with exact timestamps.
+- Parser test cases pass the NG-SIEM parser test API (`parsers-template-test`).
+- Detection queries are syntax-checked; most have not been triggered by real attack activity. Please report results.
+
+## Contributing
+
+Issues and pull requests are welcome, especially real-world event samples (redacted), new detections, and tuning notes. Run `python tools/validate_content.py` before opening a PR. Never include real account IDs, access keys, IPs, or user names.
+
+## License
+
+[Apache-2.0](LICENSE)

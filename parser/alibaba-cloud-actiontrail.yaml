@@ -1,0 +1,146 @@
+name: alibaba-cloud-actiontrail
+description: >-
+  Alibaba Cloud ActionTrail management events (ApiCall, ConsoleSignin, ConsoleSignout, ConsoleOperation,
+  AliyunServiceEvent) forwarded to Falcon NG-SIEM over HEC. CPS 1.1.0. Raw fields are kept under Vendor.*.
+  Community content: https://github.com/chiangyaw/falcon-ngsiem-alibaba-cloud
+testCases:
+  # 1. RAM access key created by a RAM user (global event, success)
+  - event:
+      rawString: '{"eventId":"11111111-1111-4111-8111-111111111111","eventVersion":1,"eventCategory":"Management","eventType":"ApiCall","eventName":"CreateAccessKey","eventRW":"Write","eventSource":"ram.aliyuncs.com","eventTime":"2026-12-30T08:00:00Z","acsRegion":"cn-hangzhou","isGlobal":true,"serviceName":"Ram","apiVersion":"2015-05-01","requestId":"REQ-0001","requestParameters":{"UserName":"svc-backup"},"sourceIpAddress":"203.0.113.10","userAgent":"AlibabaCloud (Linux; x86_64) Python/3.10","userIdentity":{"type":"ram-user","principalId":"200000000000000001","accountId":"1000000000000001","accessKeyId":"LTAI_EXAMPLE_ONLY","userName":"alice"}}'
+    assertions:
+      - fieldsHaveValues:
+          "#Vendor": "alibaba"
+          "#event.module": "actiontrail"
+          "#event.dataset": "actiontrail.management"
+          "#event.outcome": "success"
+          event.action: "CreateAccessKey"
+          event.category[0]: "iam"
+          event.type[0]: "creation"
+          user.name: "alice"
+          user.target.name: "svc-backup"
+          cloud.account.id: "1000000000000001"
+          cloud.service.name: "ram"
+          source.ip: "203.0.113.10"
+  # 2. Failed ECS API call (errorCode present) from an assumed role
+  - event:
+      rawString: '{"eventId":"22222222-2222-4222-8222-222222222222","eventVersion":1,"eventCategory":"Management","eventType":"ApiCall","eventName":"AuthorizeSecurityGroup","eventRW":"Write","eventSource":"ecs.aliyuncs.com","eventTime":"2026-12-30T08:05:00Z","acsRegion":"ap-southeast-1","isGlobal":false,"serviceName":"Ecs","requestParameters":{"SecurityGroupId":"sg-example","IpProtocol":"tcp","PortRange":"22/22","SourceCidrIp":"0.0.0.0/0"},"errorCode":"Forbidden.RAM","errorMessage":"User not authorized to operate on the specified resource.","sourceIpAddress":"198.51.100.20","userIdentity":{"type":"assumed-role","principalId":"300000000000000001:session-1","accountId":"1000000000000001","userName":"ops-role:session-1"}}'
+    assertions:
+      - fieldsHaveValues:
+          "#event.outcome": "failure"
+          event.category[0]: "configuration"
+          event.type[0]: "change"
+          error.code: "Forbidden.RAM"
+          cloud.region: "ap-southeast-1"
+          cloud.service.name: "ecs"
+  # 3. Console sign-in by the root account
+  - event:
+      rawString: '{"eventId":"33333333-3333-4333-8333-333333333333","eventVersion":1,"eventCategory":"Management","eventType":"ConsoleSignin","eventName":"ConsoleSignin","eventRW":"Write","eventSource":"signin.aliyun.com","eventTime":"2026-12-30T08:10:00Z","acsRegion":"cn-hangzhou","isGlobal":true,"serviceName":"AasSub","sourceIpAddress":"192.0.2.30","userAgent":"Mozilla/5.0","userIdentity":{"type":"root-account","principalId":"1000000000000001","accountId":"1000000000000001","userName":"root","sessionContext":{"mfaAuthenticated":false}}}'
+    assertions:
+      - fieldsHaveValues:
+          event.category[0]: "authentication"
+          event.type[0]: "start"
+          user.name: "root"
+          user_agent.original: "Mozilla/5.0"
+  # 4. Read call from an internal (non-IP) source: source.ip must not be set
+  - event:
+      rawString: '{"eventId":"44444444-4444-4444-8444-444444444444","eventVersion":1,"eventCategory":"Management","eventType":"ApiCall","eventName":"DescribeTrails","eventRW":"Read","eventSource":"actiontrail.ap-southeast-1.aliyuncs.com","eventTime":"2026-12-30T08:15:00Z","acsRegion":"ap-southeast-1","serviceName":"Actiontrail","sourceIpAddress":"Internal","userIdentity":{"type":"ram-user","principalId":"200000000000000001","accountId":"1000000000000001","userName":"alice"}}'
+    assertions:
+      - fieldsHaveValues:
+          event.category[0]: "configuration"
+          event.type[0]: "access"
+          "#event.outcome": "success"
+        fieldsNotPresent:
+          - source.ip
+fieldsToBeRemovedBeforeParsing: []
+$schema: https://schemas.humio.com/parser/v0.3.0
+script: |
+  // #region PREPARSE
+  parseJson(prefix="Vendor.", excludeEmpty="true", handleNull="discard")
+  | parseTimestamp(field=Vendor.eventTime, format="yyyy-MM-dd'T'HH:mm:ssXXX", timezone="UTC")
+  // #endregion
+
+  // #region METADATA
+  | Parser.version := "1.0.0"
+  | Vendor := "alibaba"
+  | event.module := "actiontrail"
+  | event.dataset := "actiontrail.management"
+  | event.kind := "event"
+  | observer.type := "cloud"
+  | ecs.version := "9.2.0"
+  | Cps.version := "1.1.0"
+  // #endregion
+
+  // #region NORMALIZATION
+  | event.action := Vendor.eventName
+  | event.id := Vendor.eventId
+  | cloud.provider := "alibaba_cloud"
+  | cloud.region := Vendor.acsRegion
+  | cloud.service.name := lower(Vendor.serviceName)
+
+  // Outcome: ActionTrail sets errorCode only when the request failed
+  | case {
+      Vendor.errorCode=* | event.outcome := "failure" | error.code := Vendor.errorCode | error.message := Vendor.errorMessage;
+      * | event.outcome := "success";
+  }
+
+  // Category and type
+  | case {
+      Vendor.eventType="ConsoleSignin"
+        | array:append(array="event.category[]", values=["authentication"])
+        | array:append(array="event.type[]", values=["start"]);
+      Vendor.eventType="ConsoleSignout"
+        | array:append(array="event.category[]", values=["session"])
+        | array:append(array="event.type[]", values=["end"]);
+      Vendor.serviceName=/^(ram|ims)$/i | Vendor.eventName=/^Create/
+        | array:append(array="event.category[]", values=["iam"])
+        | array:append(array="event.type[]", values=["creation"]);
+      Vendor.serviceName=/^(ram|ims)$/i | Vendor.eventName=/^(Delete|Remove|Unbind|Detach)/
+        | array:append(array="event.category[]", values=["iam"])
+        | array:append(array="event.type[]", values=["deletion"]);
+      Vendor.serviceName=/^(ram|ims)$/i | Vendor.eventRW="Write"
+        | array:append(array="event.category[]", values=["iam"])
+        | array:append(array="event.type[]", values=["change"]);
+      Vendor.serviceName=/^(ram|ims)$/i
+        | array:append(array="event.category[]", values=["iam"])
+        | array:append(array="event.type[]", values=["info"]);
+      Vendor.eventRW="Write"
+        | array:append(array="event.category[]", values=["configuration"])
+        | array:append(array="event.type[]", values=["change"]);
+      *
+        | array:append(array="event.category[]", values=["configuration"])
+        | array:append(array="event.type[]", values=["access"]);
+  }
+
+  // Identity
+  | user.name := Vendor.userIdentity.userName
+  | user.id := Vendor.userIdentity.principalId
+  | case {
+      Vendor.userIdentity.accountId=* | cloud.account.id := Vendor.userIdentity.accountId;
+      Vendor.recipientAccountId=* | cloud.account.id := Vendor.recipientAccountId;
+      *;
+  }
+  | case {
+      Vendor.requestParameters.UserName=* | user.target.name := Vendor.requestParameters.UserName;
+      *;
+  }
+
+  // Source: sourceIpAddress can also be a service name (ecs.aliyuncs.com) or "Internal"
+  | case {
+      Vendor.sourceIpAddress=/^(\d{1,3}\.){3}\d{1,3}$/ | source.ip := Vendor.sourceIpAddress;
+      Vendor.sourceIpAddress=/^[0-9a-fA-F]*:[0-9a-fA-F:.]+$/ | source.ip := Vendor.sourceIpAddress;
+      *;
+  }
+  | case {
+      Vendor.userAgent=* | user_agent.original := Vendor.userAgent;
+      *;
+  }
+  // #endregion
+tagFields:
+  - Cps.version
+  - Vendor
+  - ecs.version
+  - event.dataset
+  - event.kind
+  - event.module
+  - event.outcome
+  - observer.type

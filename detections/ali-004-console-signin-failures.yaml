@@ -1,0 +1,27 @@
+# Alibaba Cloud - Repeated console sign-in failures
+# Confidence: partial: assumes failed sign-ins carry errorCode (parser maps that to #event.outcome=failure). Verify against a real failed sign-in.
+# Tuning: Tune the threshold to your environment.
+id: ali-004-console-signin-failures
+name: "Alibaba Cloud - Repeated console sign-in failures"
+description: >-
+  Five or more failed console sign-ins for one user or source IP within the search window.
+severity: 50  # medium (API values: 90 critical, 70 high, 50 medium, 30 low, 10 info)
+mitre:
+  tactic: TA0006
+  technique: T1110
+status: inactive  # enable after testing in your tenant
+search:
+  execution_mode: scheduled
+  trigger_mode: summary
+  lookback: 1h0m
+  outcome: detection
+  filter: |
+    #Vendor="alibaba" #event.module="actiontrail"
+    | Vendor.eventType="ConsoleSignin"
+    | #event.outcome="failure"
+    | default(field=[user.name, source.ip], value="unknown")
+    | groupBy([user.name, source.ip, cloud.account.id], function=[count(as=failures), max(@timestamp, as=last_seen)])
+    | failures >= 5
+operation:
+  schedule:
+    definition: "@every 1h0m"

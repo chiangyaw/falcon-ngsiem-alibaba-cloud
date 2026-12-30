@@ -1,0 +1,67 @@
+{
+  "Version": "1",
+  "Statement": [
+    {
+      "Sid": "SlsProjectsWithPrefix",
+      "Effect": "Allow",
+      "Action": "log:*",
+      "Resource": [
+        "acs:log:*:*:project/falcon-ngsiem-*",
+        "acs:log:*:*:project/falcon-ngsiem-*/*"
+      ]
+    },
+    {
+      "Sid": "SlsListAndTags",
+      "Effect": "Allow",
+      "Action": ["log:ListProject", "log:ListTagResources", "log:TagResources", "log:UntagResources"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "FcFunctionsWithPrefix",
+      "Effect": "Allow",
+      "Action": "fc:*",
+      "Resource": [
+        "acs:fc:*:*:functions/falcon-ngsiem-*",
+        "acs:fc:*:*:functions/falcon-ngsiem-*/*"
+      ]
+    },
+    {
+      "Sid": "FcAccountReads",
+      "Effect": "Allow",
+      "Action": ["fc:ListFunctions", "fc:GetAccountSettings", "fc:ListTagResources", "fc:TagResources", "fc:UntagResources"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ActionTrail",
+      "Effect": "Allow",
+      "Action": [
+        "actiontrail:CreateTrail", "actiontrail:UpdateTrail", "actiontrail:DeleteTrail",
+        "actiontrail:StartLogging", "actiontrail:StopLogging",
+        "actiontrail:DescribeTrails", "actiontrail:GetTrailStatus", "actiontrail:LookupEvents"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "RamRolesAndPoliciesWithPrefix",
+      "Effect": "Allow",
+      "Action": [
+        "ram:CreateRole", "ram:GetRole", "ram:UpdateRole", "ram:DeleteRole",
+        "ram:CreatePolicy", "ram:GetPolicy", "ram:DeletePolicy",
+        "ram:CreatePolicyVersion", "ram:GetPolicyVersion", "ram:ListPolicyVersions", "ram:DeletePolicyVersion",
+        "ram:AttachPolicyToRole", "ram:DetachPolicyFromRole", "ram:ListPoliciesForRole", "ram:ListEntitiesForPolicy",
+        "ram:PassRole"
+      ],
+      "Resource": [
+        "acs:ram:*:*:role/falcon-ngsiem-*",
+        "acs:ram:*:*:policy/falcon-ngsiem-*"
+      ]
+    },
+    {
+      "Sid": "ActionTrailServiceLinkedRole",
+      "Effect": "Allow",
+      "Action": ["ram:CreateServiceLinkedRole", "ram:GetRole", "ram:DeleteServiceLinkedRole"],
+      "Resource": "*",
+      "Condition": { "StringEquals": { "ram:ServiceName": "actiontrail.aliyuncs.com" } }
+    }
+  ]
+}

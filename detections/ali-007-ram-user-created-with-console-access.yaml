@@ -1,0 +1,25 @@
+# Alibaba Cloud - RAM user created or given console access
+# Confidence: confirmed (RAM API overview, 2026-08-27)
+# Tuning: Low severity by design; useful for correlation with ali-005 and ali-006.
+id: ali-007-ram-user-created-with-console-access
+name: "Alibaba Cloud - RAM user created or given console access"
+description: >-
+  A RAM user was created, or a console login profile was created or changed.
+severity: 30  # low (API values: 90 critical, 70 high, 50 medium, 30 low, 10 info)
+mitre:
+  tactic: TA0003
+  technique: T1136.003
+status: inactive  # enable after testing in your tenant
+search:
+  execution_mode: scheduled
+  trigger_mode: summary
+  lookback: 1h0m
+  outcome: detection
+  filter: |
+    #Vendor="alibaba" #event.module="actiontrail"
+    | in(field="event.action", values=["CreateUser", "CreateLoginProfile", "UpdateLoginProfile"])
+    | #event.outcome="success"
+    | table([@timestamp, event.action, user.name, user.target.name, source.ip, cloud.account.id])
+operation:
+  schedule:
+    definition: "@every 1h0m"

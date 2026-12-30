@@ -1,0 +1,24 @@
+# Alibaba Cloud - MFA device removed
+# Confidence: confirmed (RAM API overview, 2026-08-27)
+id: ali-008-ram-mfa-removed
+name: "Alibaba Cloud - MFA device removed"
+description: >-
+  An MFA device was unbound from a RAM user or deleted.
+severity: 70  # high (API values: 90 critical, 70 high, 50 medium, 30 low, 10 info)
+mitre:
+  tactic: TA0005
+  technique: T1556.006
+status: inactive  # enable after testing in your tenant
+search:
+  execution_mode: scheduled
+  trigger_mode: summary
+  lookback: 1h0m
+  outcome: detection
+  filter: |
+    #Vendor="alibaba" #event.module="actiontrail"
+    | in(field="event.action", values=["UnbindMFADevice", "DeleteVirtualMFADevice"])
+    | #event.outcome="success"
+    | table([@timestamp, event.action, user.name, user.target.name, source.ip, cloud.account.id])
+operation:
+  schedule:
+    definition: "@every 1h0m"

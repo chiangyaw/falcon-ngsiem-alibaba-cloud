@@ -1,0 +1,25 @@
+# Alibaba Cloud - RAM access key created
+# Confidence: confirmed (RAM API overview, 2026-08-27)
+# Tuning: Allow-list automation identities that rotate keys.
+id: ali-005-ram-access-key-created
+name: "Alibaba Cloud - RAM access key created"
+description: >-
+  A long-term AccessKey was created for a RAM user. Attackers create keys for persistence.
+severity: 50  # medium (API values: 90 critical, 70 high, 50 medium, 30 low, 10 info)
+mitre:
+  tactic: TA0003
+  technique: T1098.001
+status: inactive  # enable after testing in your tenant
+search:
+  execution_mode: scheduled
+  trigger_mode: summary
+  lookback: 1h0m
+  outcome: detection
+  filter: |
+    #Vendor="alibaba" #event.module="actiontrail"
+    | event.action="CreateAccessKey"
+    | #event.outcome="success"
+    | table([@timestamp, user.name, user.target.name, Vendor.userIdentity.type, source.ip, cloud.account.id])
+operation:
+  schedule:
+    definition: "@every 1h0m"

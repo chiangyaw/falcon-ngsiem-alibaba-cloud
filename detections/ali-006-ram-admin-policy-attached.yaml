@@ -1,0 +1,26 @@
+# Alibaba Cloud - AdministratorAccess attached
+# Confidence: confirmed event names and PolicyName parameter (AttachPolicyToUser, 2026-08-11); the requestParameters.PolicyName location is assumed.
+# Tuning: Extend values to other high-privilege policies (e.g. AliyunRAMFullAccess).
+id: ali-006-ram-admin-policy-attached
+name: "Alibaba Cloud - AdministratorAccess attached"
+description: >-
+  The AdministratorAccess system policy was attached to a RAM user, role or group.
+severity: 90  # critical (API values: 90 critical, 70 high, 50 medium, 30 low, 10 info)
+mitre:
+  tactic: TA0004
+  technique: T1098
+status: inactive  # enable after testing in your tenant
+search:
+  execution_mode: scheduled
+  trigger_mode: summary
+  lookback: 1h0m
+  outcome: detection
+  filter: |
+    #Vendor="alibaba" #event.module="actiontrail"
+    | in(field="event.action", values=["AttachPolicyToUser", "AttachPolicyToRole", "AttachPolicyToGroup"])
+    | Vendor.requestParameters.PolicyName="AdministratorAccess"
+    | #event.outcome="success"
+    | table([@timestamp, event.action, user.name, Vendor.requestParameters.UserName, Vendor.requestParameters.RoleName, Vendor.requestParameters.GroupName, source.ip, cloud.account.id])
+operation:
+  schedule:
+    definition: "@every 1h0m"

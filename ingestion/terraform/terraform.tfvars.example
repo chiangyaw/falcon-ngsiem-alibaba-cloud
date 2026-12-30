@@ -1,0 +1,9 @@
+# Copy to terraform.tfvars (git-ignored) or pass as TF_VAR_* environment variables.
+region       = "ap-southeast-1"
+name_prefix  = "falcon-ngsiem"
+trail_region = "All"
+event_rw     = "All"
+
+# From NG-SIEM > Data connectors > your HEC / HTTP Event connection. Prefer TF_VAR_falcon_hec_api_key over this file.
+falcon_hec_url = "https://<connection-id>.ingest.<cloud>.crowdstrike.com/services/collector"
+# falcon_hec_api_key = "set via TF_VAR_falcon_hec_api_key"

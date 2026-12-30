@@ -1,0 +1,26 @@
+# Alibaba Cloud - Root account used
+# Confidence: confirmed (management event structure, userIdentity.type=root-account)
+# Tuning: Summary trigger: one detection per account/action/IP per window.
+id: ali-002-root-account-activity
+name: "Alibaba Cloud - Root account used"
+description: >-
+  The Alibaba Cloud root account made an API call or signed in to the console. Day-to-day work should use RAM users or roles.
+severity: 70  # high (API values: 90 critical, 70 high, 50 medium, 30 low, 10 info)
+mitre:
+  tactic: TA0004
+  technique: T1078.004
+status: inactive  # enable after testing in your tenant
+search:
+  execution_mode: scheduled
+  trigger_mode: summary
+  lookback: 1h0m
+  outcome: detection
+  filter: |
+    #Vendor="alibaba" #event.module="actiontrail"
+    | Vendor.userIdentity.type="root-account"
+    | Vendor.eventType!="AliyunServiceEvent"
+    | default(field=[source.ip], value="non-ip-source")
+    | groupBy([cloud.account.id, event.action, source.ip, Vendor.eventType], function=[count(), max(@timestamp, as=last_seen)])
+operation:
+  schedule:
+    definition: "@every 1h0m"

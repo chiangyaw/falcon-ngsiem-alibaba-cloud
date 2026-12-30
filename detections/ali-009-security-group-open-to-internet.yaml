@@ -1,0 +1,26 @@
+# Alibaba Cloud - Security group opened to 0.0.0.0/0
+# Confidence: partial: event name confirmed (2026-12-09); parameter flattening is not documented, so the rule matches the raw requestParameterJson string.
+# Tuning: Matches both the legacy SourceCidrIp and the Permissions[] array forms.
+id: ali-009-security-group-open-to-internet
+name: "Alibaba Cloud - Security group opened to 0.0.0.0/0"
+description: >-
+  An ECS security group rule was added that allows inbound traffic from anywhere.
+severity: 50  # medium (API values: 90 critical, 70 high, 50 medium, 30 low, 10 info)
+mitre:
+  tactic: TA0005
+  technique: T1562.007
+status: inactive  # enable after testing in your tenant
+search:
+  execution_mode: scheduled
+  trigger_mode: summary
+  lookback: 1h0m
+  outcome: detection
+  filter: |
+    #Vendor="alibaba" #event.module="actiontrail"
+    | event.action="AuthorizeSecurityGroup"
+    | #event.outcome="success"
+    | Vendor.requestParameterJson=/"(SourceCidrIp|Ipv6SourceCidrIp)"\s*:\s*"(0\.0\.0\.0\/0|::\/0)"/
+    | table([@timestamp, user.name, source.ip, cloud.region, cloud.account.id, Vendor.requestParameterJson])
+operation:
+  schedule:
+    definition: "@every 1h0m"

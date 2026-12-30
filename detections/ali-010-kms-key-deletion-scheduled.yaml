@@ -1,0 +1,24 @@
+# Alibaba Cloud - KMS key scheduled for deletion
+# Confidence: confirmed (ScheduleKeyDeletion, 2026-08-28)
+id: ali-010-kms-key-deletion-scheduled
+name: "Alibaba Cloud - KMS key scheduled for deletion"
+description: >-
+  A KMS key was scheduled for deletion. Data encrypted with it becomes unrecoverable after the pending window.
+severity: 70  # high (API values: 90 critical, 70 high, 50 medium, 30 low, 10 info)
+mitre:
+  tactic: TA0040
+  technique: T1485
+status: inactive  # enable after testing in your tenant
+search:
+  execution_mode: scheduled
+  trigger_mode: summary
+  lookback: 1h0m
+  outcome: detection
+  filter: |
+    #Vendor="alibaba" #event.module="actiontrail"
+    | event.action="ScheduleKeyDeletion"
+    | #event.outcome="success"
+    | table([@timestamp, user.name, source.ip, cloud.region, cloud.account.id, Vendor.requestParameters.KeyId, Vendor.requestParameters.PendingWindowInDays])
+operation:
+  schedule:
+    definition: "@every 1h0m"
