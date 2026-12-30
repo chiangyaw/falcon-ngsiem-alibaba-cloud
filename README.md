@@ -50,7 +50,7 @@ Cost: SLS, Function Compute, and ActionTrail delivery to SLS are pay-as-you-go. 
 |---|---|---|---|---|
 | ali-001 | ActionTrail logging stopped or trail deleted | High | T1562 | confirmed |
 | ali-002 | Root account used | High | T1078.004 | confirmed |
-| ali-003 | Console sign-in without MFA | Medium | T1078.004 | partial |
+| ali-003 | Console sign-in without MFA | Medium | T1078.004 | confirmed |
 | ali-004 | Repeated console sign-in failures | Medium | T1110 | partial |
 | ali-005 | RAM access key created | Medium | T1098.001 | confirmed |
 | ali-006 | AdministratorAccess attached | Critical | T1098 | confirmed |
@@ -70,8 +70,9 @@ Cost: SLS, Function Compute, and ActionTrail delivery to SLS are pay-as-you-go. 
 - All 11 detection queries parse and run on live data.
 - Matched live activity (rule queries run as searches): ali-005 (access key created) and ali-007 (RAM user created), one row each for a create/delete cycle on a test user.
 - ali-006 match verified on a live console policy attach (with a test policy name in place of `AdministratorAccess`), which is logged as Resource Manager `AttachPolicy`; the rule now includes it. The RAM API `AttachPolicyTo*` calls are not yet seen live.
+- Matched live activity: ali-003 (root console sign-in without MFA, after correcting the MFA field path), ali-002 (root account activity) and ali-011 (sensitive actions such as CreateUser, CreateAccessKey, CreateRole and AttachPolicy).
 - The other rules have not been triggered by real activity yet. Please report results.
-- Not yet verified on live data: `user_agent.original` and the console sign-in rules (ali-003, ali-004).
+- Not yet verified on live data: `user_agent.original`, failed sign-ins (ali-004), and the RAM API `AttachPolicyTo*` path of ali-006.
 
 ## Contributing
 

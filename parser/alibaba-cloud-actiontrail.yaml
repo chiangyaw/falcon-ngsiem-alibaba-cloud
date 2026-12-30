@@ -34,7 +34,7 @@ testCases:
           cloud.service.name: "ecs"
   # 3. Console sign-in by the root account
   - event:
-      rawString: '{"eventId":"33333333-3333-4333-8333-333333333333","eventVersion":1,"eventCategory":"Management","eventType":"ConsoleSignin","eventName":"ConsoleSignin","eventRW":"Write","eventSource":"signin.aliyun.com","eventTime":"2026-12-30T08:10:00Z","acsRegion":"cn-hangzhou","isGlobal":true,"serviceName":"AasSub","sourceIpAddress":"192.0.2.30","userAgent":"Mozilla/5.0","userIdentity":{"type":"root-account","principalId":"1000000000000001","accountId":"1000000000000001","userName":"root","sessionContext":{"mfaAuthenticated":false}}}'
+      rawString: '{"eventId":"33333333-3333-4333-8333-333333333333","eventVersion":1,"eventCategory":"Management","eventType":"ConsoleSignin","eventName":"ConsoleSignin","eventRW":"Write","eventSource":"signin.aliyun.com","eventTime":"2026-12-30T08:10:00Z","acsRegion":"cn-hangzhou","isGlobal":true,"serviceName":"AasSub","sourceIpAddress":"192.0.2.30","userAgent":"Mozilla/5.0","userIdentity":{"type":"root-account","principalId":"1000000000000001","accountId":"1000000000000001","userName":"root","sessionContext":{"attributes":{"mfaAuthenticated":"false"}}},"additionalEventData":{"isMFAChecked":"false"}}'
     assertions:
       - fieldsHaveValues:
           event.category[0]: "authentication"

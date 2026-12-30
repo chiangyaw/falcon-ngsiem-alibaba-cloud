@@ -1,6 +1,7 @@
 # Alibaba Cloud - Console sign-in without MFA
-# Confidence: partial: eventType and sessionContext.mfaAuthenticated confirmed; the full ConsoleSignin layout is not documented. Verify against a real sign-in.
-# Tuning: If no events match, check where your sign-in events record MFA (Vendor.additionalEventData.*).
+# Confidence: verified on a live root-account ConsoleSignin (December 2026): MFA is recorded in
+# userIdentity.sessionContext.attributes.mfaAuthenticated (string) and additionalEventData.isMFAChecked.
+# Sign-ins with MFA and RAM-user sign-ins have not been seen live yet.
 id: ali-003-console-signin-without-mfa
 name: "Alibaba Cloud - Console sign-in without MFA"
 description: >-
@@ -19,7 +20,7 @@ search:
     #Vendor="alibaba" #event.module="actiontrail"
     | Vendor.eventType="ConsoleSignin"
     | #event.outcome="success"
-    | Vendor.userIdentity.sessionContext.mfaAuthenticated="false"
+    | Vendor.userIdentity.sessionContext.attributes.mfaAuthenticated="false"
     | table([@timestamp, user.name, Vendor.userIdentity.type, source.ip, user_agent.original, cloud.account.id])
 operation:
   schedule:

@@ -51,7 +51,8 @@ Parser: [`parser/alibaba-cloud-actiontrail.yaml`](../parser/alibaba-cloud-action
 | Field | Why |
 |---|---|
 | `Vendor.userIdentity.type` | `root-account`, `ram-user`, `assumed-role`, `system`, `cloudsso-user`, `saml-user`, `oidc-user`, `alibaba-cloud-account` |
-| `Vendor.userIdentity.sessionContext.mfaAuthenticated` | MFA used at console logon |
+| `Vendor.userIdentity.sessionContext.attributes.mfaAuthenticated` | MFA used at console sign-in (`"true"`/`"false"` string) |
+| `Vendor.additionalEventData.isMFAChecked` | MFA checked at console sign-in |
 | `Vendor.userIdentity.accessKeyId` | Present for SDK/API calls, absent for console |
 | `Vendor.eventType` | `ApiCall`, `ConsoleOperation`, `ConsoleSignin`, `ConsoleSignout`, `AliyunServiceEvent` |
 | `Vendor.eventRW` | `Read` / `Write` |
