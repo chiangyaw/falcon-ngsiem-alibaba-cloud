@@ -66,7 +66,9 @@ Cost: SLS, Function Compute, and ActionTrail delivery to SLS are pay-as-you-go. 
 
 - End to end on Alibaba Cloud international (`ap-southeast-1`) with Falcon US-1, December 2026: ActionTrail events reached NG-SIEM with exact timestamps.
 - Parser test cases pass the NG-SIEM parser test API (`parsers-template-test`).
-- Detection queries are syntax-checked; most have not been triggered by real attack activity. Please report results.
+- Parser verified on live ActionTrail events (STS, RAM, ActionTrail, Function Compute, SLS): `user.name`, `source.ip`, `cloud.*`, `event.action` and `Vendor.requestParameters.*` filled, 0 parse errors. Global RAM events arrive even with a single-region trail in `ap-southeast-1`, the default global-events storage region.
+- All 11 detection queries parse and run on live data. Most have not been triggered by real attack activity yet. Please report results.
+- Not yet verified on live data: `user_agent.original` and the console sign-in rules (ali-003, ali-004).
 
 ## Contributing
 
