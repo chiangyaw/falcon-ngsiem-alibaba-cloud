@@ -69,10 +69,11 @@ Cost: SLS, Function Compute, and ActionTrail delivery to SLS are pay-as-you-go. 
 - Parser verified on live ActionTrail events (STS, RAM, ActionTrail, Function Compute, SLS): `user.name`, `source.ip`, `cloud.*`, `event.action` and `Vendor.requestParameters.*` filled, 0 parse errors. Global RAM events arrive even with a single-region trail in `ap-southeast-1`, the default global-events storage region.
 - All 11 detection queries parse and run on live data.
 - Matched live activity (rule queries run as searches): ali-005 (access key created) and ali-007 (RAM user created), one row each for a create/delete cycle on a test user.
-- ali-006 match verified on a live console policy attach (with a test policy name in place of `AdministratorAccess`), which is logged as Resource Manager `AttachPolicy`; the rule now includes it. The RAM API `AttachPolicyTo*` calls are not yet seen live.
+- Matched live activity, with a test policy name in place of `AdministratorAccess`: ali-006 on both a console attach (logged as Resource Manager `AttachPolicy`) and the RAM API `AttachPolicyToRole`.
+- Matched live activity: ali-001 (StopLogging on a trail).
 - Matched live activity: ali-003 (root console sign-in without MFA, after correcting the MFA field path), ali-002 (root account activity) and ali-011 (sensitive actions such as CreateUser, CreateAccessKey, CreateRole and AttachPolicy).
 - The other rules have not been triggered by real activity yet. Please report results.
-- Not yet verified on live data: `user_agent.original`, failed sign-ins (ali-004), and the RAM API `AttachPolicyTo*` path of ali-006.
+- Not yet verified on live data: `user_agent.original`, failed sign-ins (ali-004).
 
 ## Contributing
 

@@ -1,6 +1,7 @@
 # Alibaba Cloud - AdministratorAccess attached
-# Confidence: Vendor.requestParameters.PolicyName verified on a live console attach (ResourceManager AttachPolicy, December 2026).
-# The RAM API calls AttachPolicyToUser/Role/Group are documented but not yet seen on live data.
+# Confidence: verified on live data (December 2026) for the console attach (ResourceManager AttachPolicy)
+# and the RAM API AttachPolicyToRole; both carry Vendor.requestParameters.PolicyName. AttachPolicyToUser/Group
+# are assumed to match.
 # Tuning: Extend values to other high-privilege policies (e.g. AliyunRAMFullAccess).
 id: ali-006-ram-admin-policy-attached
 name: "Alibaba Cloud - AdministratorAccess attached"

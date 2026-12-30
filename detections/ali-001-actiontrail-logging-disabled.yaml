@@ -1,5 +1,5 @@
 # Alibaba Cloud - ActionTrail logging stopped or trail deleted
-# Confidence: confirmed (ActionTrail API overview, 2026-07-15)
+# Confidence: confirmed (ActionTrail API overview, 2026-07-15); StopLogging matched on live data (December 2026).
 # Tuning: UpdateTrail is also used for legitimate changes; consider splitting it out if noisy.
 id: ali-001-actiontrail-logging-disabled
 name: "Alibaba Cloud - ActionTrail logging stopped or trail deleted"
