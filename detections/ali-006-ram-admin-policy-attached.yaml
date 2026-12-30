@@ -1,10 +1,13 @@
 # Alibaba Cloud - AdministratorAccess attached
-# Confidence: confirmed event names and PolicyName parameter (AttachPolicyToUser, 2026-08-11); the requestParameters.PolicyName location is assumed.
+# Confidence: Vendor.requestParameters.PolicyName verified on a live console attach (ResourceManager AttachPolicy, December 2026).
+# The RAM API calls AttachPolicyToUser/Role/Group are documented but not yet seen on live data.
 # Tuning: Extend values to other high-privilege policies (e.g. AliyunRAMFullAccess).
 id: ali-006-ram-admin-policy-attached
 name: "Alibaba Cloud - AdministratorAccess attached"
 description: >-
   The AdministratorAccess system policy was attached to a RAM user, role or group.
+  Console attaches are logged as AttachPolicy (Resource Manager); API attaches as
+  AttachPolicyToUser, AttachPolicyToRole or AttachPolicyToGroup (RAM).
 severity: 90  # critical (API values: 90 critical, 70 high, 50 medium, 30 low, 10 info)
 mitre:
   tactic: TA0004
@@ -17,10 +20,10 @@ search:
   outcome: detection
   filter: |
     #Vendor="alibaba" #event.module="actiontrail"
-    | in(field="event.action", values=["AttachPolicyToUser", "AttachPolicyToRole", "AttachPolicyToGroup"])
+    | in(field="event.action", values=["AttachPolicy", "AttachPolicyToUser", "AttachPolicyToRole", "AttachPolicyToGroup"])
     | Vendor.requestParameters.PolicyName="AdministratorAccess"
     | #event.outcome="success"
-    | table([@timestamp, event.action, user.name, Vendor.requestParameters.UserName, Vendor.requestParameters.RoleName, Vendor.requestParameters.GroupName, source.ip, cloud.account.id])
+    | table([@timestamp, event.action, user.name, Vendor.requestParameters.UserName, Vendor.requestParameters.RoleName, Vendor.requestParameters.GroupName, Vendor.requestParameters.PrincipalName, Vendor.requestParameters.PrincipalType, source.ip, cloud.account.id])
 operation:
   schedule:
     definition: "@every 1h0m"

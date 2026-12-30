@@ -53,7 +53,7 @@ Cost: SLS, Function Compute, and ActionTrail delivery to SLS are pay-as-you-go. 
 | ali-003 | Console sign-in without MFA | Medium | T1078.004 | partial |
 | ali-004 | Repeated console sign-in failures | Medium | T1110 | partial |
 | ali-005 | RAM access key created | Medium | T1098.001 | confirmed |
-| ali-006 | AdministratorAccess attached | Critical | T1098 | confirmed* |
+| ali-006 | AdministratorAccess attached | Critical | T1098 | confirmed |
 | ali-007 | RAM user created or given console access | Low | T1136.003 | confirmed |
 | ali-008 | MFA device removed | High | T1556.006 | confirmed |
 | ali-009 | Security group opened to 0.0.0.0/0 | Medium | T1562.007 | partial |
@@ -67,7 +67,10 @@ Cost: SLS, Function Compute, and ActionTrail delivery to SLS are pay-as-you-go. 
 - End to end on Alibaba Cloud international (`ap-southeast-1`) with Falcon US-1, December 2026: ActionTrail events reached NG-SIEM with exact timestamps.
 - Parser test cases pass the NG-SIEM parser test API (`parsers-template-test`).
 - Parser verified on live ActionTrail events (STS, RAM, ActionTrail, Function Compute, SLS): `user.name`, `source.ip`, `cloud.*`, `event.action` and `Vendor.requestParameters.*` filled, 0 parse errors. Global RAM events arrive even with a single-region trail in `ap-southeast-1`, the default global-events storage region.
-- All 11 detection queries parse and run on live data. Most have not been triggered by real attack activity yet. Please report results.
+- All 11 detection queries parse and run on live data.
+- Matched live activity (rule queries run as searches): ali-005 (access key created) and ali-007 (RAM user created), one row each for a create/delete cycle on a test user.
+- ali-006 match verified on a live console policy attach (with a test policy name in place of `AdministratorAccess`), which is logged as Resource Manager `AttachPolicy`; the rule now includes it. The RAM API `AttachPolicyTo*` calls are not yet seen live.
+- The other rules have not been triggered by real activity yet. Please report results.
 - Not yet verified on live data: `user_agent.original` and the console sign-in rules (ali-003, ali-004).
 
 ## Contributing
