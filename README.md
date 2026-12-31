@@ -50,8 +50,8 @@ Cost: SLS, Function Compute, and ActionTrail delivery to SLS are pay-as-you-go. 
 |---|---|---|---|---|
 | ali-001 | ActionTrail logging stopped or trail deleted | High | T1562 | confirmed |
 | ali-002 | Root account used | High | T1078.004 | confirmed |
-| ali-003 | Console sign-in without MFA | Medium | T1078.004 | confirmed |
-| ali-004 | Repeated console sign-in failures | Medium | T1110 | partial |
+| ali-003 | Console sign-in without MFA | Medium | T1078.004 | unreliable |
+| ali-004 | Repeated console sign-in failures | Medium | T1110 | confirmed |
 | ali-005 | RAM access key created | Medium | T1098.001 | confirmed |
 | ali-006 | AdministratorAccess attached | Critical | T1098 | confirmed |
 | ali-007 | RAM user created or given console access | Low | T1136.003 | confirmed |
@@ -60,7 +60,7 @@ Cost: SLS, Function Compute, and ActionTrail delivery to SLS are pay-as-you-go. 
 | ali-010 | KMS key scheduled for deletion | High | T1485 | confirmed |
 | ali-011 | Sensitive action by a human identity | Low | T1078.004 | confirmed |
 
-*Confidence* reflects how well the event name and fields are documented by Alibaba Cloud. *Partial* rules are worth checking against your own events first. See [docs/detections.md](docs/detections.md).
+*Confidence* reflects how well the event name and fields are documented by Alibaba Cloud. *Partial* rules are worth checking against your own events first; *unreliable* rules are known to misfire and are for hunting only. See [docs/detections.md](docs/detections.md).
 
 ## Tested
 
@@ -71,9 +71,11 @@ Cost: SLS, Function Compute, and ActionTrail delivery to SLS are pay-as-you-go. 
 - Matched live activity (rule queries run as searches): ali-005 (access key created) and ali-007 (RAM user created), one row each for a create/delete cycle on a test user.
 - Matched live activity, with a test policy name in place of `AdministratorAccess`: ali-006 on both a console attach (logged as Resource Manager `AttachPolicy`) and the RAM API `AttachPolicyToRole`.
 - Matched live activity: ali-001 (StopLogging on a trail).
-- Matched live activity: ali-003 (root console sign-in without MFA, after correcting the MFA field path), ali-002 (root account activity) and ali-011 (sensitive actions such as CreateUser, CreateAccessKey, CreateRole and AttachPolicy).
+- Matched live activity: ali-002 (root account activity) and ali-011 (sensitive actions such as CreateUser, CreateAccessKey, CreateRole and AttachPolicy).
+- Matched live activity: ali-004 (failed console sign-ins, after a fix: failures are logged as `eventType=ApiCall`). The parser (1.1.0) now classifies failed sign-ins as authentication.
+- ali-003 is **unreliable** for root-account sign-ins: a live sign-in that used MFA still reported `mfaAuthenticated="false"`. See [docs/detections.md](docs/detections.md).
 - The other rules have not been triggered by real activity yet. Please report results.
-- Not yet verified on live data: `user_agent.original`, failed sign-ins (ali-004).
+- Not yet verified on live data: `user_agent.original`, RAM-user console sign-ins, ali-009 and ali-010.
 
 ## Contributing
 

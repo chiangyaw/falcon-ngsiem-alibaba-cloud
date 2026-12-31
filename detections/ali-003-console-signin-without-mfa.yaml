@@ -1,7 +1,9 @@
 # Alibaba Cloud - Console sign-in without MFA
-# Confidence: verified on a live root-account ConsoleSignin (December 2026): MFA is recorded in
-# userIdentity.sessionContext.attributes.mfaAuthenticated (string) and additionalEventData.isMFAChecked.
-# Sign-ins with MFA and RAM-user sign-ins have not been seen live yet.
+# Confidence: UNRELIABLE for root-account sign-ins. On live data (December 2026) a root sign-in that DID use
+# MFA still had userIdentity.sessionContext.attributes.mfaAuthenticated="false" and
+# additionalEventData.isMFAChecked="false", so this rule also matches MFA sign-ins. The only sign of MFA
+# was a preceding ConsoleSignin with errorCode login_need_check. RAM-user sign-ins not yet tested.
+# Keep inactive; use for hunting only until validated in your tenant.
 id: ali-003-console-signin-without-mfa
 name: "Alibaba Cloud - Console sign-in without MFA"
 description: >-

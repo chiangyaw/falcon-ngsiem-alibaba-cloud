@@ -1,5 +1,6 @@
 # Alibaba Cloud - Repeated console sign-in failures
-# Confidence: partial: assumes failed sign-ins carry errorCode (parser maps that to #event.outcome=failure). Verify against a real failed sign-in.
+# Confidence: verified on live root-account sign-ins (December 2026). Failed sign-ins are logged with
+# eventType ApiCall and errorCode login_illegal_password; login_need_check is the MFA prompt, not a failure.
 # Tuning: Tune the threshold to your environment.
 id: ali-004-console-signin-failures
 name: "Alibaba Cloud - Repeated console sign-in failures"
@@ -17,8 +18,9 @@ search:
   outcome: detection
   filter: |
     #Vendor="alibaba" #event.module="actiontrail"
-    | Vendor.eventType="ConsoleSignin"
+    | Vendor.eventName="ConsoleSignin"
     | #event.outcome="failure"
+    | Vendor.errorCode!="login_need_check"
     | default(field=[user.name, source.ip], value="unknown")
     | groupBy([user.name, source.ip, cloud.account.id], function=[count(as=failures), max(@timestamp, as=last_seen)])
     | failures >= 5

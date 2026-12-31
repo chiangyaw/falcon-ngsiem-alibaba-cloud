@@ -51,6 +51,16 @@ testCases:
           "#event.outcome": "success"
         fieldsNotPresent:
           - source.ip
+  # 5. Failed console sign-in (wrong password): logged with eventType ApiCall
+  - event:
+      rawString: '{"eventId":"55555555-5555-4555-8555-555555555555","eventVersion":1,"eventCategory":"Management","eventType":"ApiCall","eventName":"ConsoleSignin","eventRW":"Write","eventSource":"passport.alibabacloud.com","eventTime":"2026-12-30T08:20:00Z","acsRegion":"cn-hangzhou","isGlobal":true,"serviceName":"AasCustomer","errorCode":"login_illegal_password","errorMessage":"wrong password","sourceIpAddress":"192.0.2.31","userAgent":"Mozilla/5.0","userIdentity":{"type":"root-account","principalId":"1000000000000001","accountId":"1000000000000001","userName":"root"}}'
+    assertions:
+      - fieldsHaveValues:
+          "#event.outcome": "failure"
+          event.category[0]: "authentication"
+          event.type[0]: "start"
+          error.code: "login_illegal_password"
+          user.name: "root"
 fieldsToBeRemovedBeforeParsing: []
 $schema: https://schemas.humio.com/parser/v0.3.0
 script: |
@@ -60,7 +70,7 @@ script: |
   // #endregion
 
   // #region METADATA
-  | Parser.version := "1.0.0"
+  | Parser.version := "1.1.0"
   | Vendor := "alibaba"
   | event.module := "actiontrail"
   | event.dataset := "actiontrail.management"
@@ -85,7 +95,8 @@ script: |
 
   // Category and type
   | case {
-      Vendor.eventType="ConsoleSignin"
+      // Failed console sign-ins are logged with eventType ApiCall, so match on eventName
+      Vendor.eventName="ConsoleSignin"
         | array:append(array="event.category[]", values=["authentication"])
         | array:append(array="event.type[]", values=["start"]);
       Vendor.eventType="ConsoleSignout"
