@@ -3,10 +3,12 @@
 data "alicloud_account" "current" {}
 
 locals {
-  account  = data.alicloud_account.current.id
-  project  = lower("${var.name_prefix}-${local.account}")
-  trail    = replace("${var.name_prefix}trail", "-", "")
-  trail_ls = "actiontrail_${local.trail}"
+  account = data.alicloud_account.current.id
+  project = lower("${var.name_prefix}-${local.account}")
+  trail   = replace("${var.name_prefix}trail", "-", "")
+  # Partner mode: the customer's trail creates actiontrail_<customer_trail_name> in this project.
+  trail_ls = var.create_trail ? "actiontrail_${local.trail}" : "actiontrail_${var.customer_trail_name}"
+  partner  = length(var.trail_source_account_ids) > 0
   function = "${var.name_prefix}-sls-to-falcon"
   tags     = merge({ "managed-by" = "terraform", "purpose" = "falcon-ngsiem" }, var.tags)
 
@@ -26,6 +28,13 @@ resource "alicloud_log_project" "this" {
   project_name = local.project
   description  = "ActionTrail to Falcon NG-SIEM"
   tags         = local.tags
+
+  lifecycle {
+    precondition {
+      condition     = var.create_trail || var.customer_trail_name != ""
+      error_message = "With create_trail = false (partner mode), set customer_trail_name to the customer's trail name."
+    }
+  }
 }
 
 resource "alicloud_log_store" "fc_logs" {
@@ -49,11 +58,12 @@ resource "alicloud_log_store_index" "fc_logs" {
 # ---------------------------------------------------------------------------
 
 resource "alicloud_resource_manager_service_linked_role" "actiontrail" {
-  count        = var.create_actiontrail_slr ? 1 : 0
+  count        = var.create_trail && var.create_actiontrail_slr ? 1 : 0
   service_name = "actiontrail.aliyuncs.com"
 }
 
 resource "alicloud_actiontrail_trail" "this" {
+  count           = var.create_trail ? 1 : 0
   trail_name      = local.trail
   event_rw        = var.event_rw
   trail_region    = var.trail_region
@@ -61,6 +71,35 @@ resource "alicloud_actiontrail_trail" "this" {
   status          = "Enable"
 
   depends_on = [alicloud_log_project.this, alicloud_resource_manager_service_linked_role.actiontrail]
+}
+
+# ---------------------------------------------------------------------------
+# Partner mode: role that lets the customers' ActionTrail write into this project.
+# Per ActionTrail "Deliver events from multiple Alibaba Cloud accounts to one account":
+# trusted by <customer-account-id>@actiontrail.aliyuncs.com, with AliyunActionTrailDeliveryPolicy.
+# Not tested end to end across two accounts. See mssp/architecture.md.
+# ---------------------------------------------------------------------------
+
+resource "alicloud_ram_role" "delivery" {
+  count       = local.partner ? 1 : 0
+  role_name   = "${var.name_prefix}-trail-delivery"
+  description = "ActionTrail cross-account delivery into this SLS project"
+  assume_role_policy_document = jsonencode({
+    Version = "1"
+    Statement = [{
+      Action    = "sts:AssumeRole"
+      Effect    = "Allow"
+      Principal = { Service = [for id in var.trail_source_account_ids : "${id}@actiontrail.aliyuncs.com"] }
+    }]
+  })
+  force = true
+}
+
+resource "alicloud_ram_role_policy_attachment" "delivery" {
+  count       = local.partner ? 1 : 0
+  role_name   = alicloud_ram_role.delivery[0].role_name
+  policy_name = "AliyunActionTrailDeliveryPolicy"
+  policy_type = "System"
 }
 
 # ---------------------------------------------------------------------------
@@ -206,6 +245,7 @@ resource "alicloud_fcv3_function" "forwarder" {
 }
 
 resource "alicloud_fcv3_trigger" "sls" {
+  count           = var.create_trigger ? 1 : 0
   function_name   = alicloud_fcv3_function.forwarder.function_name
   trigger_name    = "actiontrail-sls"
   trigger_type    = "log"
@@ -223,4 +263,15 @@ resource "alicloud_fcv3_trigger" "sls" {
   })
 
   depends_on = [alicloud_actiontrail_trail.this, alicloud_ram_role_policy_attachment.trigger]
+}
+
+# Existing single-account deployments: keep the trail and trigger in place after count was added.
+moved {
+  from = alicloud_actiontrail_trail.this
+  to   = alicloud_actiontrail_trail.this[0]
+}
+
+moved {
+  from = alicloud_fcv3_trigger.sls
+  to   = alicloud_fcv3_trigger.sls[0]
 }

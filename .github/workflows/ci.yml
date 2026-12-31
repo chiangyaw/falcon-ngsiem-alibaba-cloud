@@ -13,6 +13,9 @@ jobs:
       - run: terraform -chdir=ingestion/terraform fmt -check -recursive
       - run: terraform -chdir=ingestion/terraform init -backend=false -input=false
       - run: terraform -chdir=ingestion/terraform validate
+      - run: terraform -chdir=ingestion/customer-trail fmt -check
+      - run: terraform -chdir=ingestion/customer-trail init -backend=false -input=false
+      - run: terraform -chdir=ingestion/customer-trail validate
 
   python:
     runs-on: ubuntu-latest

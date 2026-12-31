@@ -44,8 +44,10 @@ Only ActionTrail is tested with this repo.
 | [`parser/alibaba-cloud-actiontrail.yaml`](parser/alibaba-cloud-actiontrail.yaml) | NG-SIEM parser (CPS 1.1.0) with test cases |
 | [`parser/samples/`](parser/samples/) | Synthetic ActionTrail events (no real account data) |
 | [`detections/`](detections/) | 11 correlation rules, one YAML file each |
-| [`tools/`](tools/) | Deploy rules via API, send test events, validate content |
-| [`docs/`](docs/) | Setup guide, field mapping, detection notes, troubleshooting |
+| [`ingestion/customer-trail/`](ingestion/customer-trail/) | Partner model: the customer's trail that delivers into the partner's account |
+| [`tools/`](tools/) | Deploy rules via API, send test events, cost estimate, validate content |
+| [`docs/`](docs/) | Setup guide, [cost estimate](docs/cost.md), field mapping, detection notes, troubleshooting |
+| [`mssp/`](mssp/) | Partner / MSSP-owned ingestion: cross-account design and Alibaba Cloud cost (documented, not yet tested) |
 
 ## Quick start
 
@@ -61,7 +63,9 @@ Only ActionTrail is tested with this repo.
 3. **Verify:** in NG-SIEM, search `#Vendor="alibaba" #event.module="actiontrail"`. Events normally arrive within 5-10 minutes.
 4. **Detections:** import the rules (console or `tools/deploy_rules.py`), test, then enable.
 
-Cost: SLS, Function Compute, and ActionTrail delivery to SLS are pay-as-you-go. A small account is typically a few US dollars a month; check your own usage.
+Cost: SLS and Function Compute are pay-as-you-go. A busy account (250,000 events a day) is about USD 3 a month at list
+price; see [docs/cost.md](docs/cost.md) and `tools/cost_estimate.py`. A partner or MSSP can own the whole pipeline
+instead, leaving the customer with only a trail: see [mssp/](mssp/).
 
 ## Detections
 
@@ -95,6 +99,7 @@ Cost: SLS, Function Compute, and ActionTrail delivery to SLS are pay-as-you-go. 
 - ali-003 is **unreliable** for root-account sign-ins: a live sign-in that used MFA still reported `mfaAuthenticated="false"`. See [docs/detections.md](docs/detections.md).
 - The other rules have not been triggered by real activity yet. Please report results.
 - Not yet verified on live data: `user_agent.original`, RAM-user console sign-ins, ali-009 and ali-010.
+- The partner / MSSP model in [mssp/](mssp/) follows the Alibaba Cloud documentation and is not tested across two accounts.
 
 ## Contributing
 

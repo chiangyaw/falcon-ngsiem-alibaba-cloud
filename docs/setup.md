@@ -58,6 +58,10 @@ If the account already has the ActionTrail service-linked role (`AliyunServiceRo
 | `event_rw` | `All` | `Write` reduces volume; most detections need only Write events and sign-ins |
 | `create_actiontrail_slr` | `true` | Set `false` if the role already exists |
 | `trigger_interval` | `60` | Seconds between SLS trigger polls |
+| `create_trail` | `true` | Partner model: `false`, the customer's trail delivers here. See [mssp/](../mssp/) |
+| `customer_trail_name` | `""` | Partner model: the customer's trail name (its Logstore is `actiontrail_<name>`) |
+| `trail_source_account_ids` | `[]` | Partner model: customer account IDs; creates the ActionTrail delivery role |
+| `create_trigger` | `true` | Partner model: `false` on the first apply, before the customer's trail exists |
 
 **Why `trail_region = "All"`:** RAM and STS are global services. Their events are stored in the global-events storage region (Singapore by default), whatever their `acsRegion`. A trail limited to another region probably won't receive them, and most of the detections here are RAM events.
 

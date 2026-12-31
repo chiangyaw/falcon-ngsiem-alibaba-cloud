@@ -75,3 +75,41 @@ variable "tags" {
   description = "Extra tags for taggable resources."
   default     = {}
 }
+
+# ---------------------------------------------------------------------------
+# Partner / MSSP mode (see mssp/). Leave the defaults for a single-account deployment.
+# ---------------------------------------------------------------------------
+
+variable "create_trail" {
+  type        = bool
+  description = "Create the ActionTrail trail in this account. Set false in the partner account: the customer's own trail delivers here (see ingestion/customer-trail)."
+  default     = true
+}
+
+variable "trail_source_account_ids" {
+  type        = list(string)
+  description = "Partner mode: customer account IDs whose trails deliver into this account. Creates the ActionTrail delivery role trusted by them."
+  default     = []
+
+  validation {
+    condition     = alltrue([for id in var.trail_source_account_ids : can(regex("^[0-9]{10,20}$", id))])
+    error_message = "trail_source_account_ids must be numeric Alibaba Cloud account IDs."
+  }
+}
+
+variable "customer_trail_name" {
+  type        = string
+  description = "Partner mode: the trail name the customer uses. ActionTrail creates the Logstore actiontrail_<name> in this project; the trigger reads it."
+  default     = ""
+
+  validation {
+    condition     = var.customer_trail_name == "" || can(regex("^[a-z][a-z0-9_]{5,35}$", var.customer_trail_name))
+    error_message = "customer_trail_name: 6-36 chars, lowercase letters, digits, underscores, starting with a letter."
+  }
+}
+
+variable "create_trigger" {
+  type        = bool
+  description = "Create the SLS trigger. Partner mode: false on the first apply, because the customer's trail creates the Logstore only after it is pointed here; true on the second apply."
+  default     = true
+}

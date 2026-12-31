@@ -1,0 +1,6 @@
+# Copy to terraform.tfvars (git-ignored). Values come from the partner's `terraform output`.
+region                    = "ap-southeast-1"
+trail_name                = "falconcusta"
+partner_sls_project_arn   = "acs:log:ap-southeast-1:<partner-account-id>:project/<project>"
+partner_delivery_role_arn = "acs:ram::<partner-account-id>:role/<name-prefix>-trail-delivery"
+event_rw                  = "All"
