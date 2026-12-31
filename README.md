@@ -1,7 +1,8 @@
-# Falcon Next-Gen SIEM: Alibaba Cloud ActionTrail Integration
+# Falcon Next-Gen SIEM: Alibaba Cloud Integration
 
-Ingest **Alibaba Cloud ActionTrail** audit events into **CrowdStrike Falcon Next-Gen SIEM**, parse them to the
-CrowdStrike Parsing Standard (CPS), and detect common cloud-control-plane threats.
+Send **Alibaba Cloud** logs to **CrowdStrike Falcon Next-Gen SIEM** through Simple Log Service (SLS): audit, network,
+security, host, container and application logs. Ready-made content (a CPS parser and 11 detections for common
+cloud-control-plane threats) is included for **ActionTrail**, the Alibaba Cloud audit log.
 
 > [!NOTE]
 > Community project. Not an official CrowdStrike or Alibaba Cloud product. See [NOTICE](NOTICE).
