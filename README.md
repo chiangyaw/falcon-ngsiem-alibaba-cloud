@@ -1,20 +1,38 @@
-# falcon-ngsiem-alibaba-cloud
+# Falcon Next-Gen SIEM: Alibaba Cloud ActionTrail Integration
 
-Ingest **Alibaba Cloud ActionTrail** audit events into **CrowdStrike Falcon Next-Gen SIEM**, parse them to the CrowdStrike Parsing Standard (CPS), and detect common cloud-control-plane threats.
+Ingest **Alibaba Cloud ActionTrail** audit events into **CrowdStrike Falcon Next-Gen SIEM**, parse them to the
+CrowdStrike Parsing Standard (CPS), and detect common cloud-control-plane threats.
 
+> [!NOTE]
 > Community project. Not an official CrowdStrike or Alibaba Cloud product. See [NOTICE](NOTICE).
 
-```
-ActionTrail (all regions)  ->  Simple Log Service (SLS) Logstore
-                                   |  SLS trigger (every 60 s)
-                                   v
-                           Function Compute 3.0 (Python)  --HTTPS-->  NG-SIEM HEC connector
-                                                                          |  parser: alibaba-cloud-actiontrail
-                                                                          v
-                                                                 Correlation rules (detections/)
-```
+## How it works
 
-There is no native NG-SIEM connector for Alibaba Cloud. This repo uses the generic HEC / HTTP Event connector.
+![Alibaba Cloud logs (audit, network, security, host, container, application) → Simple Log Service → Function Compute → Falcon Next-Gen SIEM HEC](docs/images/architecture.png)
+
+1. Alibaba Cloud services send their logs to **Simple Log Service (SLS)**, much as AWS services send logs to CloudWatch Logs.
+2. An **SLS trigger** passes new logs to a **Function Compute** function every 60 seconds, which posts them to a Falcon
+   **HEC data connector** over HTTPS.
+3. A **parser** maps the events to CPS fields, and **Next-Gen SIEM** searches and correlation rules run on them.
+
+There is no native NG-SIEM connector for Alibaba Cloud, so this repo uses the generic HEC / HTTP Event connector.
+
+This repo ships everything for **ActionTrail** (the audit log): Terraform, a parser, and 11 detections. The forwarder
+passes on any SLS log unchanged, so other logs in SLS can use the same path. Each log format usually needs its own HEC
+connector with a parser for that format, and its own copy of the forwarder and trigger on that Logstore.
+
+| Log type | Examples shipped to SLS |
+|---|---|
+| Audit | ActionTrail operation events, Cloud Config audit logs |
+| Network | VPC and CEN flow logs, CLB Layer 7 access logs, Cloud-native API Gateway, DCDN, Global Accelerator |
+| Security | WAF, Cloud Firewall traffic logs, Security Center, Anti-DDoS |
+| Host and container | ECS host logs via LoongCollector (formerly Logtail), ACK container, audit and Kubernetes event logs |
+| Storage and database | OSS and NAS access logs, ApsaraDB RDS audit logs, Tair and MongoDB audit logs |
+| Application | SLS SDKs and API, Kafka protocol (Beats, Fluentd, Logstash, Vector), Function Compute access logs |
+
+Source: Alibaba Cloud SLS docs, [Log collection for Alibaba Cloud services](https://www.alibabacloud.com/help/en/sls/collection-of-alibaba-cloud-service-logs/)
+and [Data collection overview](https://www.alibabacloud.com/help/en/sls/user-guide/data-collection-overview).
+Only ActionTrail is tested with this repo.
 
 ## What's here
 
